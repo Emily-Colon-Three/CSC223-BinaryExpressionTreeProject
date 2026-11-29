@@ -1,23 +1,5 @@
 from stack import Stack
-
-# Can function as internal node or leaf, depending on whether left and right are None.
-# Also stores reference to parent node, which is None by default unless specified.
-class _Node:
-    def __init__(self, element, parent: _Node = None):
-        self.element = element
-        self.parent = parent
-        self.left = None
-        self.right = None
-
-# An outer shell which holds a node, avoiding exposing references and node data to client
-# during traversal or other adjacent processes.
-class Position:
-    def __init__(self, container, node):
-        self._container = container
-        self._node = node
-
-    def element(self):
-        return self._node.element
+from position import Position, _Node
 
 """An implementation of the Binary Tree data structure, which is built with a number of
 protected and public methods included, as well as the _root and _stack data members. Uses 
@@ -40,7 +22,7 @@ class BinaryExpressionTree:
     # position, or None if node is None. Position's container is self.
     def _make_position(self, node):
         if node is not None:
-            return self.Position(self, node)
+            return Position(self, node)
         else:
             return None
 
@@ -48,13 +30,15 @@ class BinaryExpressionTree:
     # BinaryExpressionTree object. If either condition untrue, error is raised.
     # If validation successful, method returns the node held within the position.
     def _validate(self, p):
-        if not isinstance(p, self.Position) or p._container is not self:
-            raise ValueError("Position does not belong to tree.")
+        if not isinstance(p, Position):
+            raise ValueError("Object not a Position.")
+        elif p._container is not self:
+            raise ValueError("Position does not belong to this tree.")
         return p._node
 
     # Returns root of BinaryExpressionTree.
     def root(self):
-        return self._root
+        return self._make_position(self._root)
 
     # parent getter which uses Position wrapper class and validation logic, returning the
     # parent of parameter p, a Position object.
@@ -76,22 +60,22 @@ class BinaryExpressionTree:
         return node.left is None and node.right is None
 
     # Adds a root for an empty BinaryExpressionTree, raising an error if not empty.
-    # Creates a new node with element e
-    def add_root(self, e):
+    # Creates a new node with node
+    def add_root(self, node):
         if self._root is not None:
             raise ValueError("Root already exists for tree.")
 
-        self._root = self._Node(e)
+        self._root = self._make_position(node)
         return self._root
 
-    # Given Position p and Node e, adds a left node to p of element e.
+    # Given Position p and element e, adds a left node to p which holds element e.
     # Raises ValueError if left node already present for Position p. Validates p.
     def add_left(self, p, e):
         node = self._validate(p)
         if node.left is not None:
             raise ValueError("Left node already exists.")
 
-        node.left = self._Node(e, node)
+        p.left = _Node(e)
         return self._make_position(node.left)
 
     # Same as add_left, but for the right node of Position p.
@@ -100,7 +84,7 @@ class BinaryExpressionTree:
         if node.right is not None:
             raise ValueError("Right node already exists.")
 
-        node.right = self._Node(e, node)
+        p.right = _Node(e)
         return self._make_position(node.right)
 
     # The method through which a Binary Expression Tree is constructed.
@@ -113,8 +97,8 @@ class BinaryExpressionTree:
 
         for token in tokens:
             if token.isdigit():
-                subtree = BinaryExpressionTree()
-                subtree.add_root(int(token)) # New subtree given root of token
+                subtree = _Node(token)
+                self._stack.push(subtree)
 
             elif token in "+-*/":
                 if self._stack.size() < 2: # Operation needs two operands
@@ -122,14 +106,12 @@ class BinaryExpressionTree:
                 # Most recent subtree made right tree, one just before made left
                 right_tree = self._stack.pop()
                 left_tree = self._stack.pop()
+                operator = _Node(token)
 
-                subtree = BinaryExpressionTree() # subtree reset to new, empty tree
-                subtree.add_root(token)
-                # Operands joined to operator as children
-                subtree.add_left(left_tree)
-                subtree.add_right(right_tree)
+                operator.right = right_tree
+                operator.left = left_tree
 
-                self._stack.push(subtree) # New subtree for operation added back to stack
+                self._stack.push(operator) # New subtree for operation added back to stack
 
             else:
                 raise ValueError("Invalid expression: token does not exist.")
@@ -137,29 +119,42 @@ class BinaryExpressionTree:
         # Stack is validated as having only one subtree left, before it is popped from stack and returned.
         if self._stack.size() != 1:
             raise ValueError("Too many operands.")
-        return self._stack.pop()
 
-    # Finds the numerical value of an expression tree via recursive algorithm; calls itself
+        tree = BinaryExpressionTree()
+        tree._root = self._stack.pop()
+        return tree
+
+    # Finds the numerical value of the expression tree via recursive algorithm; calls itself
     # until it gets to leaf, returning value in that case, then applying operations between
     # children of operator internal nodes.
-    def evaluate(self, expression: BinaryExpressionTree) -> int | float:
-        if expression._root is None:
+    def evaluate(self, expression) -> int | float:
+        if expression is None:
             raise ValueError("Empty expression.")
-        p = expression._root
+        p = self._validate(self.root())
 
-        if p.is_leaf():
-            return p.element()
+        return self._evaluate_at(p)
+
+    def _evaluate_at(self, p) -> int | float:
+        if self.is_leaf(p):
+            if p.element.isnumeric():
+                return float(p.element)
+            else:
+                raise ValueError("Leaf must contain numeric element.")
         # When evaluating a non-leaf tree/subtree, combines left and right according to root operator
         else:
-            if p.element == '+':
-                return self.evaluate(p.left) + self.evaluate(p.right)
-            elif p.element == '-':
-                return self.evaluate(p.left) - self.evaluate(p.right)
-            elif p.element == '*':
-                return self.evaluate(p.left) * self.evaluate(p.right)
-            elif p.element == '/':
-                if p.right.element == 0:
-                    raise ZeroDivisionError("Division by zero encountered.")
-                return self.evaluate(p.left) / self.evaluate(p.right)
+            operator = p.element
+            left = self._evaluate_at(p.left)
+            right = self._evaluate_at(p.right)
 
-            else: raise ValueError("Invalid operator.")
+            if operator == '+':
+                return left + right
+            elif operator == '-':
+                return left - right
+            elif operator == '*':
+                return left * right
+            elif operator == '/':
+                if right == 0:
+                    raise ZeroDivisionError("Division by zero encountered.")
+                return left / right
+            else:
+                raise ValueError("Invalid operator.")
