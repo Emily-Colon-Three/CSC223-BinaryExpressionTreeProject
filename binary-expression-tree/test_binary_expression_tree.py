@@ -20,6 +20,13 @@ class BuildingTreeTest(unittest.TestCase):
         self.assertEqual(left.element(), '2')
         self.assertEqual(right.element(), '5')
 
+    def test_build_bigger(self):
+        self.tree = BinaryExpressionTree()
+        self.tree = self.tree.build_tree("2 5 4 + -")
+
+        root = self.tree.root()
+        self.assertEqual(root.element(), '-')
+
 # Attempts to build BinaryExpressionTree with invalid postfix input, tests for errors raised.
 class InvalidInputBuildTree(unittest.TestCase):
     def setUp(self):
@@ -42,20 +49,20 @@ class EvaluateTreeTest(unittest.TestCase):
         self.tree1 = BinaryExpressionTree()
         self.tree1 = self.tree1.build_tree("9 2 /")
         self.tree2 = BinaryExpressionTree()
-        self.tree2.build_tree("8 7 3 - /")
+        self.tree2 = self.tree2.build_tree("8 7 3 - /")
         self.tree3 = BinaryExpressionTree()
-        self.tree3.build_tree("6 3 * 3 +")
+        self.tree3 = self.tree3.build_tree("6 3 * 3 +")
         self.tree4 = BinaryExpressionTree()
-        self.tree4.build_tree("5")
+        self.tree4 = self.tree4.build_tree("5")
 
     def test_cases(self):
-        self.assertEqual(4.5, self.tree1.evaluate(self.tree1))
-        self.assertEqual(2, self.tree2.evaluate(self.tree2))
-        self.assertEqual(21, self.tree3.evaluate(self.tree3))
-        self.assertEqual(4, self.tree4.evaluate(self.tree4))
+        self.assertEqual(4.5, self.tree1.evaluate())
+        self.assertEqual(2, self.tree2.evaluate())
+        self.assertEqual(21, self.tree3.evaluate())
+        self.assertEqual(5, self.tree4.evaluate())
 
     def test_divide_by_zero(self):
         self.tree = BinaryExpressionTree()
         self.tree = self.tree.build_tree("9 0 /")
         with self.assertRaises(ZeroDivisionError):
-            self.tree.evaluate(self.tree)
+            self.tree.evaluate()

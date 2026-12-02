@@ -59,6 +59,10 @@ class BinaryExpressionTree:
         node = self._validate(p)
         return node.left is None and node.right is None
 
+    @staticmethod
+    def is_leaf_node(node):
+        return node.left is None and node.right is None
+
     # Adds a root for an empty BinaryExpressionTree, raising an error if not empty.
     # Creates a new node with node
     def add_root(self, node):
@@ -127,24 +131,24 @@ class BinaryExpressionTree:
     # Finds the numerical value of the expression tree via recursive algorithm; calls itself
     # until it gets to leaf, returning value in that case, then applying operations between
     # children of operator internal nodes.
-    def evaluate(self, expression) -> int | float:
-        if expression is None:
-            raise ValueError("Empty expression.")
-        p = self._validate(self.root())
+    def evaluate(self) -> int | float:
+        if self._root is None:
+            raise ValueError("Empty expression tree.")
+        node = self._root
 
-        return self._evaluate_at(p)
+        return self._evaluate_at(node)
 
-    def _evaluate_at(self, p) -> int | float:
-        if self.is_leaf(p):
-            if p.element.isnumeric():
-                return float(p.element)
+    def _evaluate_at(self, node) -> int | float:
+        if self.is_leaf_node(node):
+            if node.element.isnumeric():
+                return float(node.element)
             else:
                 raise ValueError("Leaf must contain numeric element.")
         # When evaluating a non-leaf tree/subtree, combines left and right according to root operator
         else:
-            operator = p.element
-            left = self._evaluate_at(p.left)
-            right = self._evaluate_at(p.right)
+            operator = node.element
+            left = self._evaluate_at(node.left)
+            right = self._evaluate_at(node.right)
 
             if operator == '+':
                 return left + right
