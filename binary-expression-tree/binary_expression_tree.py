@@ -172,7 +172,7 @@ class BinaryExpressionTree:
     # Note that inorder() is a basic traversal, and its output is raw and does not contain parentheses.
     def inorder(self, p):
         if self.is_leaf(p):
-            return p.element
+            return p.element()
         else:
             return self.inorder(p.left()) + ' ' + p.element() + self.inorder(p.right())
 
@@ -188,7 +188,7 @@ class BinaryExpressionTree:
     # preorder string output.
     def preorder(self, p):
         if self.is_leaf(p):
-            return p.element
+            return p.element()
         else:
             return self.preorder(p.element()) + ' ' + self.preorder(p.left()) + ' ' + self.preorder(p.right())
 
