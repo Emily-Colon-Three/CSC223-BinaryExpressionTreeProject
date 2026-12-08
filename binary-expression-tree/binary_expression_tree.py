@@ -12,7 +12,9 @@ the left node for a position, and right(p) returns the right node. is_leaf(p) re
 value for whether a Position represents a leaf. add_root(e) adds a root to the tree of
 element e, add_left() adds left node of element e to position p, and add_right() adds a
 right node of element e to a position, and all three return ValueError if there already
-exists a node in that spot."""
+exists a node in that spot.
+NOTE: All functions which traverse or process data from the tree starting from the root come with
+the precondition that the tree is not empty. Empty trees, or incomplete ones, will generate errors."""
 class BinaryExpressionTree:
     def __init__(self):
         self._root = None
@@ -20,7 +22,7 @@ class BinaryExpressionTree:
 
     # Creates a new Position which will hold node passed in as parameter. Returns the new
     # position, or None if node is None. Position's container is self.
-    def _make_position(self, node):
+    def _make_position(self, node) -> Position | None:
         if node is not None:
             return Position(self, node)
         else:
@@ -31,6 +33,7 @@ class BinaryExpressionTree:
     # If validation successful, method returns the node held within the position.
     def _validate(self, p):
         if not isinstance(p, Position):
+            print(type(p))
             raise ValueError("Object not a Position.")
         elif p._container is not self:
             raise ValueError("Position does not belong to this tree.")
@@ -100,7 +103,7 @@ class BinaryExpressionTree:
             raise ValueError("Empty expression.")
 
         for token in tokens:
-            if token.isdigit():
+            if token.lstrip('-').isnumeric():
                 subtree = _Node(token)
                 self._stack.push(subtree)
 
@@ -162,3 +165,47 @@ class BinaryExpressionTree:
                 return left / right
             else:
                 raise ValueError("Invalid operator.")
+
+    # A recursive function that uses the Position interface of BinaryExpression tree to navigate
+    # tree and return a string ordering the left, parent, and right elements of the tree in that
+    # particular order. Takes a position and, from there, arranges inorder output of subtree.
+    # Note that inorder() is a basic traversal, and its output is raw and does not contain parentheses.
+    def inorder(self, p):
+        if self.is_leaf(p):
+            return p.element
+        else:
+            return self.inorder(p.left()) + ' ' + p.element() + self.inorder(p.right())
+
+    # A recursive function that uses Positions to traverse a BinaryExpressionTree, starting from
+    # Position p, specified in the parameters.
+    def postorder(self, p):
+        if self.is_leaf(p):
+            return p.element()
+        else:
+            return self.postorder(p.left()) + ' ' + self.postorder(p.right()) + ' ' + p.element()
+
+    # A recursive function which traverses a BinaryExpressionTree via the Positions to give
+    # preorder string output.
+    def preorder(self, p):
+        if self.is_leaf(p):
+            return p.element
+        else:
+            return self.preorder(p.element()) + ' ' + self.preorder(p.left()) + ' ' + self.preorder(p.right())
+
+    # A recursive function which returns string output for the inorder notation, starting from
+    # Position p. Complete with parentheses, otherwise similar to inorder().
+    def at_infix(self, p):
+        if self.is_leaf(p):
+            return str(p.element())
+        else:
+            left = p.left()
+            right = p.right()
+            return '(' + self.at_infix(left) + ' ' + p.element() + ' ' + self.at_infix(right) + ')'
+
+    # Uses at_infix() to return infix notation for tree's expression.
+    def to_infix(self):
+        return self.at_infix(self.root())
+
+    # Returns postfix notation output, as a string, for the BinaryExpressionTree.
+    def to_postfix(self):
+        return self.postorder(self.root()) # Traverses from root; postorder uses spaces already

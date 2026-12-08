@@ -18,7 +18,7 @@ class Position:
         return self._node.element
 
     def left(self):
-        return self._node.left
+        return Position(self._container, self._node.left)
 
     def right(self):
-        return self._node.right
+        return Position(self._container, self._node.right)

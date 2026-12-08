@@ -27,6 +27,12 @@ class BuildingTreeTest(unittest.TestCase):
         root = self.tree.root()
         self.assertEqual(root.element(), '-')
 
+    def test_build_special_cases(self):
+        self.tree = BinaryExpressionTree()
+        self.tree = self.tree.build_tree("5 -8 +") # '-8' should be counted as single operand
+
+        self.assertEqual('-8', self.tree._root.right.element)
+
 # Attempts to build BinaryExpressionTree with invalid postfix input, tests for errors raised.
 class InvalidInputBuildTree(unittest.TestCase):
     def setUp(self):
@@ -66,3 +72,25 @@ class EvaluateTreeTest(unittest.TestCase):
         self.tree = self.tree.build_tree("9 0 /")
         with self.assertRaises(ZeroDivisionError):
             self.tree.evaluate()
+
+# Builds trees of two differing complexities, then tests their infix output.
+class InfixOutputTest(unittest.TestCase):
+    def setUp(self):
+        self.tree1 = BinaryExpressionTree()
+        self.tree1 = self.tree1.build_tree("5 8 +")
+        self.tree2 = BinaryExpressionTree()
+        self.tree2 = self.tree2.build_tree("20 5 / 3 2 + -")
+    def test_infix(self):
+        self.assertEqual("(5 + 8)", self.tree1.to_infix())
+        self.assertEqual("((20 / 5) - (3 + 2))", self.tree2.to_infix())
+
+# Builds two trees, converts to postfix output; should equal the postfix input used to build tree.
+class PostfixOutputTest(unittest.TestCase):
+    def setUp(self):
+        self.tree1 = BinaryExpressionTree()
+        self.tree1 = self.tree1.build_tree("5 8 +")
+        self.tree2 = BinaryExpressionTree()
+        self.tree2 = self.tree2.build_tree("20 5 / 3 2 + -")
+    def test_postfix(self):
+        self.assertEqual("5 8 +", self.tree1.to_postfix())
+        self.assertEqual("20 5 / 3 2 + -", self.tree2.to_postfix())
